@@ -1,0 +1,25 @@
+clear
+python3 0_download_csw_iso19139.py
+python3 1_calculate_DSi1.1.py
+python3 2_calculate_DSi1.2.py
+python3 3_calculate_DSi1.3.py
+python3 4_calculate_DSi1.4.py
+python3 5_calculate_DSi1.5.py
+python3 6_calculate_DSi2.py
+python3 7_calculate_DSi2.1.py
+python3 8_calculate_DSi2.2.py
+python3 9_calculate_DSi2.3.py
+#python3 10_calculate_NSi2.py
+#python3 11_calculate_NSi2.1.py
+#python3 12_calculate_NSi2.2.py
+python3 13_calculate_NSi4.py
+python3 14_calculate_NSi4.1.py
+python3 15_calculate_NSi4.2.py
+python3 16_calculate_NSi4.3.py
+python3 17_calculate_NSi4.4.py
+#python3 20_calculate_NSi2.py
+#python3 21_calculate_NSi2.1.py
+#python3 22_calculate_NSi2.2.py
+python3 10_accessibility.py
+python3 display_results.py
+python3 save_summary.py

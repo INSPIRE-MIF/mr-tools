@@ -7,7 +7,7 @@ from lxml import etree  # Importing lxml for XML parsing
 # Increase the size limit for fields in CSV
 csv.field_size_limit(sys.maxsize)
 
-ms = 'BE-WALLONIE'  # MS input file
+ms = 'MT'  # MS input file
 
 input_csv = 'input/' + ms + '.csv'  # Replace with your input CSV file name
 output_csv = 'view/View_' + ms + '.csv'  # Replace with your output CSV file name
