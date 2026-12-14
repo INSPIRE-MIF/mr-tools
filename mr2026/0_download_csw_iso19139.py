@@ -1247,6 +1247,14 @@ def _download_pages(
             if total_records and fetched >= total_records:
                 last_page = True
 
+        # Some servers (for example the Bulgarian catalogue) do not
+        # send nextRecord="0" on the last page but the position after
+        # the last record (numberOfRecordsMatched + 1). Requesting it
+        # makes the server answer with an error, so stop as soon as
+        # the next page would start after the last record.
+        if total_records and start_position > total_records:
+            last_page = True
+
         if last_page:
             break
 

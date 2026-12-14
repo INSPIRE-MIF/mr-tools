@@ -232,7 +232,7 @@ The business question is: **can users actually see and get the data?** A data se
 
 **How it works**
 
-1. **Extraction.** The script parses every record in `metadata/` with `lxml` and collects every `gmd:URL`, classified with these regular expressions (case-insensitive):
+1. **Extraction.** The script parses every record in `metadata/` with `lxml`, but analyses **only data set records**: those whose resource type (`gmd:hierarchyLevel/gmd:MD_ScopeCode/@codeListValue`) is `dataset` or `series`, the same population counted by **DSi1.1**. Service records, other resource types, records without a scope code and `GetCapabilities.xml` are skipped, and the number of skipped records per type is printed. For each data set record it collects every `gmd:URL`, classified with these regular expressions (case-insensitive):
    - **view** URLs contain `WMS` or `WMTS`;
    - **download** URLs contain `WFS`, `atom`, `WCS`, `SOS`, `API Features` or `SensorThings`.
 
@@ -246,11 +246,11 @@ The business question is: **can users actually see and get the data?** A data se
 
 | Indicator | Cell | Business meaning | Formula |
 |-----------|------|------------------|---------|
-| **NSi2.1** | B25 | Share of records with a view service link that is actually reachable | UUIDs with ≥ 1 reachable view URL / UUIDs with ≥ 1 view URL × 100 |
-| **NSi2.2** | B26 | Share of records with a download service link that is actually reachable | UUIDs with ≥ 1 reachable download URL / UUIDs with ≥ 1 download URL × 100 |
-| **NSi2** | B24 | Share of **all** harvested records that are both viewable **and** downloadable | UUIDs reachable for view **and** download / all parsed records × 100 |
+| **NSi2.1** | B25 | Share of data sets with a view service link that is actually reachable | data set UUIDs with ≥ 1 reachable view URL / data set UUIDs with ≥ 1 view URL × 100 |
+| **NSi2.2** | B26 | Share of data sets with a download service link that is actually reachable | data set UUIDs with ≥ 1 reachable download URL / data set UUIDs with ≥ 1 download URL × 100 |
+| **NSi2** | B24 | Share of **all data sets** that are both viewable **and** downloadable | data set UUIDs reachable for view **and** download / all data set UUIDs (= DSi1.1 population) × 100 |
 
-The denominator of NSi2 is the whole harvest, including records without any service URL, such as service records or data sets without links. NSi2 is therefore normally much lower than NSi2.1 and NSi2.2.
+The denominator of NSi2 is every data set record, including those without any view or download URL. NSi2 is therefore normally much lower than NSi2.1 and NSi2.2. To analyse plain `dataset` records only, without `series`, remove `"series"` from `DATASET_SCOPE_CODES` in `10_accessibility.py`.
 
 **Resume after an interruption**
 

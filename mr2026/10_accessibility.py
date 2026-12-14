@@ -24,7 +24,13 @@ The folder is scanned recursively, so any nesting depth is supported.
 
 What it does
 ------------
-1. Parses every *.xml record (ISO 19139 / gmd) found under `metadata`.
+1. Parses every *.xml record (ISO 19139 / gmd) found under `metadata`, but
+   only the records that describe a spatial DATA SET are analysed: those
+   whose gmd:hierarchyLevel/gmd:MD_ScopeCode/@codeListValue is "dataset" or
+   "series", the same population counted by indicator DSi1.1
+   (1_calculate_DSi1.1.py). Service records, records of any other type,
+   records without a scope code and GetCapabilities.xml are skipped: their
+   URLs are not extracted and they are not part of any denominator.
    - The record UUID is taken from gmd:fileIdentifier, falling back to the
      file name (without extension) when no fileIdentifier is present.
    - View service URLs (WMS, WMTS) and download service URLs
@@ -48,8 +54,8 @@ What it does
    (first sheet), rounded half-up to the nearest integer:
         B25 = valid view UUIDs / unique UUIDs processed in the view check
         B26 = valid download UUIDs / unique UUIDs processed in the download check
-        B24 = UUIDs with both valid view and download / total unique metadata
-              records parsed (including those without view/download URLs)
+        B24 = UUIDs with both valid view and download / total unique DATA SET
+              records (including those without view/download URLs)
    B25 is written as soon as the view check ends, B26 and B24 once the
    download check ends. If the Excel file cannot be found or written (e.g. it
    is open in Excel) a warning is printed and the run continues.
@@ -108,7 +114,7 @@ summary_csv = 'summary.csv'
 
 # Excel file receiving the percentages, and the cells to fill.
 summary_xlsx = _args[1] if len(_args) > 1 else 'summary.xlsx'
-CELL_BOTH = 'B24'      # valid view AND download / total metadata records
+CELL_BOTH = 'B24'      # valid view AND download / total data set records
 CELL_VIEW = 'B25'      # valid view / UUIDs processed in the view check
 CELL_DOWNLOAD = 'B26'  # valid download / UUIDs processed in the download check
 
@@ -121,6 +127,15 @@ NAMESPACES = {
     "gmd": "http://www.isotc211.org/2005/gmd",
     "gco": "http://www.isotc211.org/2005/gco",
 }
+
+# Resource types (gmd:MD_ScopeCode/@codeListValue) analysed by this script.
+# Same set as DATASET_SCOPE_CODES in 1_calculate_DSi1.1.py (indicator
+# DSi1.1): a single dataset and a dataset series. Remove "series" here to
+# analyse plain "dataset" records only.
+DATASET_SCOPE_CODES = {"dataset", "series"}
+
+# Capabilities document saved by 0_download_csw_iso19139.py: not a record.
+CAPABILITIES_FILE_NAME = "getcapabilities.xml"
 
 # Regex patterns identifying view / download service URLs (same as the
 # original view.py and download.py scripts).
@@ -153,8 +168,10 @@ def iter_xml_files(root_dir):
 def parse_record(xml_path):
     """Parse a single ISO 19139 record.
 
-    Returns a tuple (uuid, view_urls, download_urls). On parse error, returns
-    (uuid, [], []) and prints a warning so the whole run is not aborted.
+    Returns a tuple (uuid, scope, view_urls, download_urls), where scope is
+    the resource type (gmd:MD_ScopeCode/@codeListValue, e.g. "dataset"), or
+    None when it is missing. On parse error, returns (uuid, None, [], []) and
+    prints a warning so the whole run is not aborted.
     """
     # Fallback UUID: file name without extension.
     fallback_uuid = os.path.splitext(os.path.basename(xml_path))[0]
@@ -167,7 +184,17 @@ def parse_record(xml_path):
         root = etree.fromstring(content)
     except (etree.XMLSyntaxError, OSError) as exc:
         print(f"WARNING: could not parse {xml_path}: {exc}")
-        return fallback_uuid, [], []
+        return fallback_uuid, None, [], []
+
+    # Resource type, read like 1_calculate_DSi1.1.py: the first
+    # gmd:hierarchyLevel/gmd:MD_ScopeCode element, attribute codeListValue.
+    scope = None
+    scope_values = root.xpath(
+        "(//gmd:hierarchyLevel/gmd:MD_ScopeCode)[1]/@codeListValue",
+        namespaces=NAMESPACES,
+    )
+    if scope_values and scope_values[0].strip():
+        scope = scope_values[0].strip()
 
     # Extract the fileIdentifier as the UUID when available.
     uuid = fallback_uuid
@@ -190,7 +217,7 @@ def parse_record(xml_path):
         if download_url_pattern.search(url):
             download_urls.append(url)
 
-    return uuid, view_urls, download_urls
+    return uuid, scope, view_urls, download_urls
 
 
 def check_url(url, timeout, get_fallback_statuses=None):
@@ -271,7 +298,14 @@ def check_extracted(rows, results_csv, failed_log, timeout, get_fallback_statuse
     """
     all_uuids = set()
 
-    kept = load_previous_successes(results_csv) if resume else []
+    # Reuse only successes that belong to the URLs of the current run: a
+    # partial file from an older run could contain URLs of records that are
+    # no longer analysed (e.g. service records) and would inflate the counts.
+    current_pairs = set(rows)
+    kept = [
+        r for r in (load_previous_successes(results_csv) if resume else [])
+        if (r['uuid'], r['url']) in current_pairs
+    ]
     done_pairs = {(r['uuid'], r['url']) for r in kept}
     successful_uuids = {r['uuid'] for r in kept}
     if kept:
@@ -461,15 +495,28 @@ def main():
     elif resume and (os.path.isfile(view_results_csv) or os.path.isfile(download_results_csv)):
         print("Previous interrupted run detected: resuming from saved results.")
 
-    # Step 1 - extract URLs from every XML record.
+    # Step 1 - extract URLs from the data set records (dataset / series).
     view_rows = []       # list of (uuid, url)
     download_rows = []    # list of (uuid, url)
-    record_count = 0
-    record_uuids = set()  # unique UUIDs of ALL parsed metadata records
+    record_count = 0      # records found (GetCapabilities.xml excluded)
+    dataset_count = 0     # records analysed (data sets)
+    skipped_by_scope = {}  # scope code (or None) -> number of skipped records
+    record_uuids = set()  # unique UUIDs of the analysed (data set) records
 
     for xml_path in iter_xml_files(metadata_dir):
+        # The capabilities document is not a metadata record.
+        if os.path.basename(xml_path).lower() == CAPABILITIES_FILE_NAME:
+            continue
+
         record_count += 1
-        uuid, view_urls, download_urls = parse_record(xml_path)
+        uuid, scope, view_urls, download_urls = parse_record(xml_path)
+
+        # Only data sets are analysed (same population as DSi1.1).
+        if scope not in DATASET_SCOPE_CODES:
+            skipped_by_scope[scope] = skipped_by_scope.get(scope, 0) + 1
+            continue
+
+        dataset_count += 1
         record_uuids.add(uuid)
 
         for url in view_urls:
@@ -478,14 +525,23 @@ def main():
             download_rows.append((uuid, url))
 
         print(
-            f"Parsed {xml_path} -> UUID {uuid}: "
+            f"Parsed {xml_path} -> UUID {uuid} ({scope}): "
             f"{len(view_urls)} view URL(s), {len(download_urls)} download URL(s)"
         )
 
     if record_count == 0:
         sys.exit(f"ERROR: no XML records found under '{metadata_dir}'.")
 
-    print(f"\nParsed {record_count} XML record(s).")
+    skipped_total = sum(skipped_by_scope.values())
+    print(f"\nFound {record_count} XML record(s): {dataset_count} data set record(s) "
+          f"analysed, {skipped_total} skipped (not a data set).")
+    for scope, count in sorted(skipped_by_scope.items(), key=lambda item: str(item[0])):
+        print(f"  skipped {scope if scope else 'missing/invalid scope code'}: {count}")
+    if dataset_count == 0:
+        sys.exit(
+            "ERROR: no data set records (scope code "
+            f"{'/'.join(sorted(DATASET_SCOPE_CODES))}) found under '{metadata_dir}'."
+        )
     print(f"Extracted {len(view_rows)} view URL(s) and {len(download_rows)} download URL(s).\n")
 
     # Step 2 - persist the extracted lists (same format as View_MS / Download_MS).
@@ -519,12 +575,12 @@ def main():
     )
 
     # Both: UUIDs valid for view AND download, over the total number of unique
-    # metadata records parsed (including records with no view/download URL).
+    # data set records (including records with no view/download URL).
     both_count = len(valid_view_uuids & valid_download_uuids)
     both_pct = percentage(both_count, len(record_uuids))
     print(
         f"\nView + download success rate: {both_count}/{len(record_uuids)} "
-        f"metadata = {both_pct}%"
+        f"data sets = {both_pct}%"
     )
     update_summary_xlsx(CELL_BOTH, both_pct)
 
