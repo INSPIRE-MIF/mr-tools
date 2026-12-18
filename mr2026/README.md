@@ -234,7 +234,7 @@ The annex split matters for business purposes. Annex I and II data are the refer
 
 ### NSi2.x – Accessibility through view and download services (`11_accessibility.py`)
 
-The business question is: **can users actually visualise and download the data?** A data set that is well described but has no working service has limited practical usability. This is the only step that calls external services, so its results reflect the real state of the infrastructure at the time of the run.
+The business question is: **can users actually visualise and download the data?** A data set that is well described but has no working service has limited practical usability. This is the only step that calls external services, so its results reflect the real state of the infrastructure at the time of the run. Note: accessibility is only assessed using the [simplified data-service linking approach](https://github.com/INSPIRE-MIF/gp-data-service-linking-simplification/blob/main/good-practice/data-service-linking-simplification-spec.md).
 
 **How it works**
 
