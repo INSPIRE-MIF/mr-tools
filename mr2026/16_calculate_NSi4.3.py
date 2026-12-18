@@ -286,13 +286,16 @@ def main():
     )
 
     # Percentage of conformant download services, rounded to the
-    # nearest integer. If there are no download services, it is 0.
+    # nearest integer. If there are no download services, the indicator
+    # is not available: the cell of summary.xlsx is left empty (not 0%).
     if download_total > 0:
         percentage = round(
             conformant_total / download_total * 100
         )
     else:
-        percentage = 0
+        percentage = ""
+
+    shown = percentage if percentage != "" else "not available (no download service)"
 
     # --------------------------------------------------------
     # REPORT
@@ -305,7 +308,7 @@ def main():
     print(f"Download services                  : {download_total}")
     print(f"Conformant download services       : {conformant_total}")
     print("-" * 60)
-    print(f"NSi4.3 (conformant %)              : {percentage}")
+    print(f"NSi4.3 (conformant %)              : {shown}")
     print("=" * 60)
 
     # --------------------------------------------------------
@@ -322,7 +325,7 @@ def main():
         print()
         print(
             f"Updated {SUMMARY_FILE} "
-            f"cell {NSI43_CELL} = {percentage}"
+            f"cell {NSI43_CELL} = {percentage if percentage != '' else '(empty)'}"
         )
 
     else:

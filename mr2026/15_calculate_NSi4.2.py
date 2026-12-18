@@ -285,13 +285,16 @@ def main():
     )
 
     # Percentage of conformant view services, rounded to the
-    # nearest integer. If there are no view services, it is 0.
+    # nearest integer. If there are no view services, the indicator is
+    # not available: the cell of summary.xlsx is left empty (not 0%).
     if view_total > 0:
         percentage = round(
             conformant_total / view_total * 100
         )
     else:
-        percentage = 0
+        percentage = ""
+
+    shown = percentage if percentage != "" else "not available (no view service)"
 
     # --------------------------------------------------------
     # REPORT
@@ -304,7 +307,7 @@ def main():
     print(f"View services                      : {view_total}")
     print(f"Conformant view services           : {conformant_total}")
     print("-" * 60)
-    print(f"NSi4.2 (conformant %)              : {percentage}")
+    print(f"NSi4.2 (conformant %)              : {shown}")
     print("=" * 60)
 
     # --------------------------------------------------------
@@ -321,7 +324,7 @@ def main():
         print()
         print(
             f"Updated {SUMMARY_FILE} "
-            f"cell {NSI42_CELL} = {percentage}"
+            f"cell {NSI42_CELL} = {percentage if percentage != '' else '(empty)'}"
         )
 
     else:

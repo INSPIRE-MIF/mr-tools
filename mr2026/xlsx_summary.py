@@ -28,6 +28,12 @@ SHEET_PART = "xl/worksheets/sheet1.xml"
 
 def _build_cell_xml(cell_ref, value):
 
+    # None or "" means "no value": the cell is written empty, without
+    # any content, so it is really blank in Excel (e.g. an NSi4.x
+    # indicator when there is no service of that type).
+    if value is None or str(value) == "":
+        return f'<c r="{cell_ref}"/>'
+
     # Store the value as text (t="str") so it works for both the
     # URL/date strings and the numeric indicator counts. The sheet
     # already marks these cells as "number stored as text" via

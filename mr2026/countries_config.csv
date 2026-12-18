@@ -10,7 +10,7 @@ CY,https://eservices.dls.moi.gov.cy/portal_geocatalog/csw?SERVICE=CSW&VERSION=2.
 CZ,http://geoportal.gov.cz/php/micka/csw/filter/inspire
 DE,https://gdk-inspire-1.ffm.gdi-de.org/geonetwork/srv/ger/csw?SERVICE=CSW&VERSION=2.0.2&REQUEST=GetCapabilities
 DK,https://www.geodata-info.dk/srv/dan/csw
-EE,https://metadata.geoportaal.ee/geonetwork/inspire/eng/csw
+EE,https://metadata.geoportaal.ee/geonetwork/srv/est/csw
 EL,http://geoportal.ypen.gr/geonetwork/srv/eng/csw
 ES,http://www.idee.es/csw-codsi-idee/srv/spa/csw
 EUROSTAT,https://vanilla.geocat.net/geonetwork/srv/eng/csw-eurostat
@@ -29,9 +29,9 @@ MD,https://geoportalinds.gov.md/geonetwork/srv/eng/csw?SERVICE=CSW&VERSION=2.0.2
 MT,https://haleconnect.com/csw/org/1261?service=CSW&version=2.0.2&request=GetCapabilities
 NL,https://www.nationaalgeoregister.nl/geonetwork/srv/dut/csw-inspire
 NO,https://www.geonorge.no/geonetwork/inspire/eng/csw?SERVICE=CSW&REQUEST=GetCapabilities
-PL,http://mapy.geoportal.gov.pl/wss/service/CSWINSP/guest/CSWStartup
-PT,https://snig.dgterritorio.gov.pt/rndg/srv/eng/csw-inspire
+PL,https://metadane.podgik.pl/geonetwork/srv/eng/csw
+PT,https://snig.dgterritorio.gov.pt/rndg/srv/eng/csw
 RO,https://geoportal.gov.ro/metadata_manager_v2/csw
-SE,https://www.geodata.se/geodataportalen/srv/swe/csw-inspire
-SI,https://eprostor.gov.si/imps/srv/slv/csw-INSPIRE
-SK,https://rpi.gov.sk/csw-inspire?request=GetCapabilities&service=CSW&version=2.0.2
+SE,https://www.geodata.se/geodataportalen/srv/swe/csw
+SI,https://eprostor.gov.si/imps/srv/eng/csw
+SK,https://rpi.gov.sk/csw

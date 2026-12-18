@@ -231,13 +231,16 @@ def main():
     )
 
     # Percentage of conformant network services, rounded to the
-    # nearest integer. If there are no services, it is 0.
+    # nearest integer. If there are no services, the indicator is not
+    # available: the cell of summary.xlsx is left empty (not 0%).
     if service_total > 0:
         percentage = round(
             conformant_total / service_total * 100
         )
     else:
-        percentage = 0
+        percentage = ""
+
+    shown = percentage if percentage != "" else "not available (no network service)"
 
     # --------------------------------------------------------
     # REPORT
@@ -250,7 +253,7 @@ def main():
     print(f"Network services                   : {service_total}")
     print(f"Conformant network services        : {conformant_total}")
     print("-" * 60)
-    print(f"NSi4 (conformant %)                : {percentage}")
+    print(f"NSi4 (conformant %)                : {shown}")
     print("=" * 60)
 
     # --------------------------------------------------------
@@ -267,7 +270,7 @@ def main():
         print()
         print(
             f"Updated {SUMMARY_FILE} "
-            f"cell {NSI4_CELL} = {percentage}"
+            f"cell {NSI4_CELL} = {percentage if percentage != '' else '(empty)'}"
         )
 
     else:

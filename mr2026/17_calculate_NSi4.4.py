@@ -288,13 +288,16 @@ def main():
     )
 
     # Percentage of conformant transformation services, rounded to
-    # the nearest integer. If there are none, it is 0.
+    # the nearest integer. If there are none, the indicator is not
+    # available: the cell of summary.xlsx is left empty (not 0%).
     if transformation_total > 0:
         percentage = round(
             conformant_total / transformation_total * 100
         )
     else:
-        percentage = 0
+        percentage = ""
+
+    shown = percentage if percentage != "" else "not available (no transformation service)"
 
     # --------------------------------------------------------
     # REPORT
@@ -307,7 +310,7 @@ def main():
     print(f"Transformation services            : {transformation_total}")
     print(f"Conformant transformation services : {conformant_total}")
     print("-" * 60)
-    print(f"NSi4.4 (conformant %)              : {percentage}")
+    print(f"NSi4.4 (conformant %)              : {shown}")
     print("=" * 60)
 
     # --------------------------------------------------------
@@ -324,7 +327,7 @@ def main():
         print()
         print(
             f"Updated {SUMMARY_FILE} "
-            f"cell {NSI44_CELL} = {percentage}"
+            f"cell {NSI44_CELL} = {percentage if percentage != '' else '(empty)'}"
         )
 
     else:

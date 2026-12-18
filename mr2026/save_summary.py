@@ -3,8 +3,8 @@ Save a copy of summary.xlsx named after the analysed country.
 
 The country is read from metadata/download_state.json, written by
 0_download_csw_iso19139.py. For example, after an analysis of Italy
-summary.xlsx is copied to IT.xlsx and the worksheet inside the copy
-is renamed "IT".
+summary.xlsx is copied to results/IT.xlsx and the worksheet inside the
+copy is renamed "IT".
 
 summary.xlsx is copied, not renamed: it is the template every script
 of calculate.sh writes into, so it has to stay in place for the next
@@ -37,6 +37,11 @@ from xml.sax.saxutils import escape
 # ============================================================
 
 SUMMARY_FILE = Path("summary.xlsx")
+
+# Folder receiving the country files (created if missing). The country
+# dashboard of generate_dashboard.py is saved in the same folder, so its
+# "Download" link (IT.xlsx) points to this file.
+RESULTS_DIR = Path("results")
 
 # Progress file of 0_download_csw_iso19139.py (holds the country).
 STATE_FILE = Path("metadata") / "download_state.json"
@@ -219,11 +224,13 @@ def main():
 
         return 1
 
-    target = SUMMARY_FILE.with_name(f"{country}{SUMMARY_FILE.suffix}")
+    target = RESULTS_DIR / f"{country}{SUMMARY_FILE.suffix}"
 
     sheet_name = sheet_name_for(country)
 
     try:
+
+        RESULTS_DIR.mkdir(parents=True, exist_ok=True)
 
         old_name = write_country_copy(SUMMARY_FILE, target, sheet_name)
 

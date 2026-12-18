@@ -286,13 +286,16 @@ def main():
     )
 
     # Percentage of conformant discovery services, rounded to the
-    # nearest integer. If there are no discovery services, it is 0.
+    # nearest integer. If there are no discovery services, the indicator
+    # is not available: the cell of summary.xlsx is left empty (not 0%).
     if discovery_total > 0:
         percentage = round(
             conformant_total / discovery_total * 100
         )
     else:
-        percentage = 0
+        percentage = ""
+
+    shown = percentage if percentage != "" else "not available (no discovery service)"
 
     # --------------------------------------------------------
     # REPORT
@@ -305,7 +308,7 @@ def main():
     print(f"Discovery services                 : {discovery_total}")
     print(f"Conformant discovery services      : {conformant_total}")
     print("-" * 60)
-    print(f"NSi4.1 (conformant %)              : {percentage}")
+    print(f"NSi4.1 (conformant %)              : {shown}")
     print("=" * 60)
 
     # --------------------------------------------------------
@@ -322,7 +325,7 @@ def main():
         print()
         print(
             f"Updated {SUMMARY_FILE} "
-            f"cell {NSI41_CELL} = {percentage}"
+            f"cell {NSI41_CELL} = {percentage if percentage != '' else '(empty)'}"
         )
 
     else:

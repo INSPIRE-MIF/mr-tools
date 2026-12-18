@@ -64,6 +64,7 @@ ISO19139_SCHEMA = "http://www.isotc211.org/2005/gmd"
 
 CSW_NAMESPACE = "http://www.opengis.net/cat/csw/2.0.2"
 GMD_NAMESPACE = "http://www.isotc211.org/2005/gmd"
+GMI_NAMESPACE = "http://www.isotc211.org/2005/gmi"
 OWS_NAMESPACE = "http://www.opengis.net/ows"
 
 NS = {
@@ -380,14 +381,50 @@ def choose_type_names():
 # EXTRACT ISO 19139 RECORDS
 # ============================================================
 
+def is_metadata_record(element):
+    """
+    True when element is an ISO 19139 metadata record.
+
+    Besides the standard gmd:MD_Metadata, national profiles use their
+    own root element with the same content, for example the Swiss
+    profile of geocat.ch (Switzerland, Liechtenstein) returns
+    gmd:CHE_MD_Metadata, and ISO 19115-2 records are gmi:MI_Metadata.
+    Any element of the gmd or gmi namespace whose name ends with
+    "MD_Metadata" or "MI_Metadata" is accepted.
+    """
+
+    tag = element.tag
+
+    if not isinstance(tag, str) or not tag.startswith("{"):
+        return False
+
+    namespace, local = tag[1:].split("}", 1)
+
+    return (
+        namespace in (GMD_NAMESPACE, GMI_NAMESPACE)
+        and local.endswith(("MD_Metadata", "MI_Metadata"))
+    )
+
+
 def extract_metadata_records(xml_data):
 
     root = ET.fromstring(xml_data)
 
-    records = root.findall(
-        ".//gmd:MD_Metadata",
-        NS
-    )
+    search_results = root.find(".//csw:SearchResults", NS)
+
+    parent = search_results if search_results is not None else root
+
+    # The records are the direct children of csw:SearchResults. Looking
+    # only there avoids counting a record nested inside another one.
+    records = [child for child in parent if is_metadata_record(child)]
+
+    if not records:
+
+        # Fallback for unusual responses: search the whole document.
+        records = [
+            element for element in root.iter()
+            if is_metadata_record(element)
+        ]
 
     return records
 
